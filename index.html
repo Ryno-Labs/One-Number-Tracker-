@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#292929">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="One Number">
+<title>One Number Tracker — Seek + Scale</title>
+<meta name="description" content="One number. One owner. One move.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* NOVA v3 — Seek + Scale. Cornell Red rationed: one signal element per screen. */
+:root{
+  --red:#AE040F;--jet:#292929;--bg:#FAFAFA;--paper:#FFFFFF;
+  --ink-soft:#5c5c5c;--ink-faint:#9a9a9a;--line:#ededed;
+  --gold:#a9760d;--gold-bg:#f7edd6;--green:#2c6a3d;--green-bg:#e5efe7;--red-bg:#f8e3e4;
+  --font-ui:'Geist',system-ui,-apple-system,sans-serif;
+  --font-data:'Geist Mono',ui-monospace,monospace;
+  --shadow:0 1px 2px rgba(41,41,41,.04),0 8px 24px rgba(41,41,41,.06);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font-ui);background:var(--bg);color:var(--jet);min-height:100dvh;padding-bottom:64px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:520px;margin:0 auto;padding:0 20px}
+.hidden{display:none!important}
+
+/* sticky header */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(250,250,250,.72);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid rgba(41,41,41,.06)}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:52px}
+.wordmark{font-weight:700;font-size:1rem;letter-spacing:-.03em;color:var(--jet);text-decoration:none}
+.wordmark .plus{color:var(--red)}
+.stamp{font-family:var(--font-data);font-size:.7rem;color:var(--ink-faint)}
+
+.titleblock{padding:28px 0 4px}
+.eyebrow{font-family:var(--font-data);font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint)}
+.titleblock h1{font-size:1.5rem;font-weight:700;letter-spacing:-.035em;line-height:1.15;margin-top:6px}
+.titleblock .outcome{font-size:.86rem;color:var(--ink-soft);margin-top:6px;letter-spacing:-.01em}
+
+/* hero number card = the one signal. status tints the left rule only. */
+.hero{margin-top:22px;background:var(--jet);color:#fff;border-radius:22px;padding:26px 24px;position:relative;overflow:hidden;box-shadow:0 2px 4px rgba(41,41,41,.08),0 18px 40px rgba(41,41,41,.20);opacity:0;transform:translateY(12px);animation:rise .5s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.hero{animation:none;opacity:1;transform:none}}
+.hero::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--red)}
+.hero.s-green::before{background:var(--green)}
+.hero.s-gold::before{background:var(--gold)}
+.hero.s-red::before{background:var(--red)}
+.hero .toprow{display:flex;justify-content:space-between;align-items:center}
+.hero .lbl{font-family:var(--font-data);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:#c9c9c9;max-width:70%;line-height:1.5}
+.pill{font-family:var(--font-data);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:99px;white-space:nowrap;flex:none}
+.pill.red{background:var(--red);color:#fff}
+.pill.gold{background:var(--gold);color:#fff}
+.pill.green{background:var(--green);color:#fff}
+.hero .figure{display:flex;align-items:flex-end;gap:12px;margin-top:18px}
+.hero .val{font-family:var(--font-data);font-variant-numeric:tabular-nums;font-weight:600;font-size:5rem;letter-spacing:-.05em;line-height:.82}
+.hero .unit{font-size:.95rem;color:#c9c9c9;font-weight:500;padding-bottom:10px}
+.hero .meta{display:flex;gap:22px;margin-top:20px;flex-wrap:wrap}
+.hero .meta div{font-size:.72rem;color:#a8a8a8}
+.hero .meta b{display:block;font-family:var(--font-data);font-size:.9rem;color:#fff;font-weight:500;margin-top:2px;letter-spacing:-.01em}
+.hero .trendrow{display:flex;align-items:flex-end;gap:4px;height:34px;margin-top:20px}
+.hero .trendrow i{flex:1;background:rgba(255,255,255,.22);border-radius:3px 3px 0 0;min-height:3px}
+.hero .trendrow i.last{background:#fff}
+
+/* why + next action */
+.why{margin-top:16px;background:var(--paper);border-radius:18px;padding:20px 22px;box-shadow:var(--shadow)}
+.why .k{font-family:var(--font-data);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint)}
+.why p{font-size:.9rem;line-height:1.55;margin-top:8px;letter-spacing:-.01em;color:var(--jet)}
+.why .rule{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.why .rule p{font-weight:600}
+
+/* action log */
+.actions{margin-top:38px}
+.actions .head{display:flex;justify-content:space-between;align-items:baseline}
+.actions .sectlabel{font-family:var(--font-data);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint)}
+.actions h3{font-size:1.05rem;font-weight:600;letter-spacing:-.025em;margin-top:6px}
+.addbtn{font-family:var(--font-ui);font-size:.78rem;font-weight:600;color:var(--jet);background:none;border:1px solid var(--line);border-radius:99px;padding:6px 13px;cursor:pointer;transition:background .15s}
+.addbtn:hover{background:#f0f0f0}
+.actionlist{margin-top:14px;background:var(--paper);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.empty{padding:22px;text-align:center;color:var(--ink-faint);font-size:.85rem}
+.act{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;gap:13px;align-items:flex-start}
+.act:last-child{border-bottom:none}
+.act.done{opacity:.5}
+.act .tick{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);flex:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.75rem;color:transparent;transition:all .15s;margin-top:1px}
+.act .tick:hover{border-color:var(--green)}
+.act.done .tick{background:var(--green);border-color:var(--green);color:#fff}
+.act .body{flex:1;min-width:0}
+.act .a{font-weight:600;font-size:.88rem;letter-spacing:-.01em;line-height:1.35}
+.act.done .a{text-decoration:line-through}
+.act .sub{font-size:.73rem;color:var(--ink-soft);margin-top:3px}
+.act .due{font-family:var(--font-data);font-size:.68rem;color:var(--ink-faint);flex:none;text-align:right;margin-top:1px}
+
+/* add form */
+.form{margin-top:12px;background:var(--paper);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.form label{display:block;font-family:var(--font-data);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin:10px 0 5px}
+.form label:first-child{margin-top:0}
+.form input{width:100%;font-family:var(--font-ui);font-size:.9rem;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--jet)}
+.form input:focus{outline:2px solid var(--jet);outline-offset:0;border-color:transparent}
+.form .btns{display:flex;gap:10px;margin-top:16px}
+.form button{flex:1;font-family:var(--font-ui);font-weight:600;font-size:.88rem;padding:12px;border-radius:10px;border:none;cursor:pointer}
+.form .save{background:var(--jet);color:#fff}
+.form .cancel{background:var(--bg);color:var(--ink-soft);border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px;border-radius:4px}
+
+.cta{margin-top:38px;text-align:center;padding:26px 0 8px;border-top:1px solid var(--line)}
+.cta p{font-size:.82rem;color:var(--ink-soft);line-height:1.6}
+.cta a{color:var(--jet);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.foot{margin-top:16px;text-align:center;font-family:var(--font-data);font-size:.64rem;color:var(--ink-faint)}
+.loading{text-align:center;padding:60px 20px;color:var(--ink-faint);font-family:var(--font-data);font-size:.8rem}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">
+  <a class="wordmark" href="https://seekandscale.com">seek<span class="plus">+</span>scale.</a>
+  <span class="stamp" id="stamp"></span>
+</div></div>
+
+<div class="wrap">
+  <div id="loading" class="loading">Loading the number…</div>
+
+  <div id="app" class="hidden">
+    <div class="titleblock">
+      <div class="eyebrow">One Number Tracker</div>
+      <h1 id="bizname"></h1>
+      <div class="outcome" id="outcome"></div>
+    </div>
+
+    <section class="hero" id="hero">
+      <div class="toprow">
+        <div class="lbl" id="numlabel"></div>
+        <span class="pill" id="pill"></span>
+      </div>
+      <div class="figure"><span class="val" id="val"></span><span class="unit" id="unit"></span></div>
+      <div class="meta">
+        <div>Owner<b id="owner"></b></div>
+        <div>Target<b id="target"></b></div>
+        <div>Trend<b id="trendword"></b></div>
+      </div>
+      <div class="trendrow" id="trendrow"></div>
+    </section>
+
+    <section class="why">
+      <div class="k">What this means</div>
+      <p id="why"></p>
+      <div class="rule">
+        <div class="k">Next action</div>
+        <p id="nextrule"></p>
+      </div>
+    </section>
+
+    <section class="actions">
+      <div class="head">
+        <div>
+          <div class="sectlabel">Action Log</div>
+          <h3>Open fixes</h3>
+        </div>
+        <button class="addbtn" id="addbtn" type="button">+ Add</button>
+      </div>
+
+      <div class="form hidden" id="form">
+        <label for="f_issue">Issue</label>
+        <input id="f_issue" type="text" placeholder="What's leaking?">
+        <label for="f_action">Next action</label>
+        <input id="f_action" type="text" placeholder="The one move">
+        <label for="f_due">Due</label>
+        <input id="f_due" type="text" placeholder="e.g. Today, noon">
+        <div class="btns">
+          <button class="cancel" id="cancel" type="button">Cancel</button>
+          <button class="save" id="save" type="button">Log it</button>
+        </div>
+      </div>
+
+      <div class="actionlist" id="actionlist"></div>
+    </section>
+
+    <div class="cta">
+      <p>Number stayed green? Time for the next one.<br>
+      <a href="https://seekandscale.com/score.html">Take the Hidden Profit Score &rarr;</a></p>
+    </div>
+    <div class="foot">seek+scale. &middot; one number. one owner. one move.</div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   CONNECT: paste your Apps Script Web app URL here.
+   Leave as "" to run the built-in static demo (no sheet needed).
+   ============================================================ */
+const API_URL = "https://script.google.com/macros/s/AKfycbzadPJIyDWfqLBBZtMfd0B-J8MMTMVag63ARHZMQqpyUyj2yBrzjm6y7EwIhAhUaNs06g/exec";
+
+/* Static demo — mirrors the Setup tab. Used when API_URL is "". */
+const DEMO = {
+  business:"Rodriguez Mobile Recon",
+  outcome:"More approved units billed per week",
+  numberLabel:"Units awaiting dealer approval > 24 hrs",
+  owner:"Dana", target:0, warning:3, critical:6, unit:"units",
+  lowerIsBetter:true,
+  why:"Every unit stuck waiting on approval is a car we've touched but can't bill. Past 24 hrs they go cold and dealers dispute.",
+  nextRule:"Call every dealer with a unit past 24 hrs before noon. Get approve or kill on each.",
+  actual:6, previous:5,
+  trend:[{actual:8},{actual:7},{actual:6},{actual:5},{actual:6}],
+  actions:[
+    {row:5,issue:"5 units past 24 hrs at Gateway Ford",owner:"Dana",action:"Call Gateway service manager, get approve/kill on all 5",due:"Jul 9",status:"Done"},
+    {row:6,issue:"3 units past 24 hrs at Round Rock Nissan",owner:"Dana",action:"Call Nissan, confirm approvals before noon",due:"Jul 9",status:"Open"}
+  ]
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let STATE = null;
+
+function statusOf(d){
+  const v=d.actual;
+  if(v==null) return "gold";
+  if(d.lowerIsBetter){
+    if(v<=d.target) return "green";
+    if(v>=d.critical) return "red";
+    if(v>=d.warning) return "gold";
+    return v>d.target ? "gold" : "green";
+  }else{
+    if(v>=d.target) return "green";
+    if(v<=d.critical) return "red";
+    if(v<=d.warning) return "gold";
+    return "gold";
+  }
+}
+function trendWord(d){
+  if(d.previous==null||d.actual==null) return "—";
+  const better = d.lowerIsBetter ? d.actual<d.previous : d.actual>d.previous;
+  const worse  = d.lowerIsBetter ? d.actual>d.previous : d.actual<d.previous;
+  return better?"Better":worse?"Worse":"Same";
+}
+
+function render(d){
+  STATE=d;
+  $("loading").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("stamp").textContent=new Date().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+  $("bizname").textContent=d.business;
+  $("outcome").textContent=d.outcome;
+  $("numlabel").textContent=d.numberLabel;
+  $("val").textContent=d.actual==null?"—":Number(d.actual).toLocaleString();
+  $("unit").textContent=d.unit||"";
+  $("owner").textContent=d.owner||"—";
+  $("target").textContent=(d.target==null?"—":Number(d.target).toLocaleString())+(d.unit?" "+d.unit:"");
+  $("trendword").textContent=trendWord(d);
+  $("why").textContent=d.why||"";
+  $("nextrule").textContent=d.nextRule||"";
+
+  const st=statusOf(d);
+  const hero=$("hero");
+  hero.classList.remove("s-green","s-gold","s-red");
+  hero.classList.add("s-"+st);
+  const label={green:"On Track",gold:"Watch",red:"Critical"}[st];
+  const pill=$("pill"); pill.className="pill "+st; pill.textContent=label;
+
+  const t=(d.trend||[]).slice(-7);
+  const max=Math.max(1,...t.map(x=>Number(x.actual)||0));
+  $("trendrow").innerHTML=t.map((x,i)=>{
+    const h=Math.round((Number(x.actual)||0)/max*100);
+    return `<i class="${i===t.length-1?'last':''}" style="height:${Math.max(h,6)}%"></i>`;
+  }).join("");
+
+  renderActions(d.actions||[]);
+}
+
+function renderActions(list){
+  const open=list.filter(a=>String(a.status).toLowerCase()!=="done");
+  const done=list.filter(a=>String(a.status).toLowerCase()==="done");
+  const ordered=open.concat(done);
+  if(!ordered.length){
+    $("actionlist").innerHTML='<div class="empty">Nothing open. The number is the scoreboard — keep it green.</div>';
+    return;
+  }
+  $("actionlist").innerHTML=ordered.map(a=>{
+    const isDone=String(a.status).toLowerCase()==="done";
+    return `<div class="act ${isDone?'done':''}">
+      <div class="tick" data-row="${a.row}" role="button" aria-label="Mark done">✓</div>
+      <div class="body">
+        <div class="a">${esc(a.action)}</div>
+        <div class="sub">${esc(a.issue)} · ${esc(a.owner)}</div>
+      </div>
+      <div class="due">${esc(a.due||"")}</div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".tick").forEach(t=>{
+    t.addEventListener("click",()=>closeAction(Number(t.dataset.row),t));
+  });
+}
+
+async function post(payload){
+  if(!API_URL){ return {ok:true}; } // demo mode: no-op
+  await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});
+  return {ok:true};
+}
+
+function closeAction(row,el){
+  const card=el.closest(".act"); card.classList.add("done");
+  const a=(STATE.actions||[]).find(x=>x.row===row); if(a) a.status="Done";
+  post({type:"close",row:row});
+  setTimeout(()=>renderActions(STATE.actions),400);
+}
+
+$("addbtn").addEventListener("click",()=>{$("form").classList.toggle("hidden");});
+$("cancel").addEventListener("click",()=>{$("form").classList.add("hidden");});
+$("save").addEventListener("click",()=>{
+  const issue=$("f_issue").value.trim(), action=$("f_action").value.trim(), due=$("f_due").value.trim();
+  if(!action){$("f_action").focus();return;}
+  const newAct={row:Date.now(),issue:issue||"Manual entry",owner:STATE.owner,action:action,due:due,status:"Open"};
+  STATE.actions=[newAct].concat(STATE.actions||[]);
+  post({type:"add",issue:newAct.issue,owner:newAct.owner,action:action,due:due});
+  $("f_issue").value="";$("f_action").value="";$("f_due").value="";
+  $("form").classList.add("hidden");
+  renderActions(STATE.actions);
+});
+
+/* register service worker — makes it installable + works offline */
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+
+async function load(){
+  if(!API_URL){ render(DEMO); return; }
+  try{
+    const r=await fetch(API_URL);
+    const d=await r.json();
+    render(d);
+  }catch(e){
+    $("loading").textContent="Couldn't reach the sheet. Check the API_URL and that the web app is deployed to 'Anyone'.";
+  }
+}
+load();
+</script>
+</body>
+</html>
